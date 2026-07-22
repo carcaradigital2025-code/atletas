@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cadastro de Atletas - Master</title>
     <style>
-        /* --- Estilos mantidos iguais aos da versão anterior --- */
         * {
             box-sizing: border-box;
             margin: 0;
@@ -224,18 +223,26 @@
             width: auto;
             padding: 10px 20px;
         }
-        .categoria-info {
-            background: #f0f7ff;
-            padding: 10px 15px;
+        .equipe-select {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
             border-radius: 5px;
-            margin-top: 10px;
-            border-left: 3px solid #2196f3;
-            font-size: 14px;
+            margin: 10px 0;
+            display: none;
         }
-        .date-hint {
-            font-size: 12px;
-            color: #888;
-            margin-top: 4px;
+        .equipe-select label {
+            font-weight: 600;
+            color: #856404;
+        }
+        .equipe-select select {
+            margin-top: 5px;
+            background: white;
+        }
+        .equipe-info {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
         }
         @media (max-width: 768px) {
             .form-row {
@@ -293,13 +300,18 @@
                     <input type="email" id="emailCoordenador" name="emailCoordenador" placeholder="coordenador@email.com" required>
                     <div id="coordenadorStatus" style="font-size: 14px; margin-top: 5px;"></div>
                 </div>
-                <div class="form-group">
-                    <label for="nomeEquipe">Nome da Equipe *</label>
-                    <input type="text" id="nomeEquipe" name="nomeEquipe" placeholder="Nome da equipe do atleta" required>
+                
+                <div class="equipe-select" id="equipeSelectContainer">
+                    <label for="equipeSelecionada">Selecione a Equipe do Coordenador *</label>
+                    <select id="equipeSelecionada" name="equipeSelecionada">
+                        <option value="">-- Selecione uma equipe --</option>
+                    </select>
+                    <div id="equipeInfo" class="equipe-info"></div>
                 </div>
-                <div id="categoriaInfo" class="categoria-info" style="display: none;">
-                    <strong>🏷️ Categoria da Equipe:</strong> <span id="categoriaTexto"></span>
-                    <br><span style="font-size: 13px; color: #666;">O atleta deve ter idade igual ou superior à categoria.</span>
+                
+                <div class="form-group" id="nomeEquipeGroup">
+                    <label for="nomeEquipe">Nome da Equipe (preenchido automaticamente)</label>
+                    <input type="text" id="nomeEquipe" name="nomeEquipe" placeholder="Selecione uma equipe acima" readonly style="background-color: #f0f0f0;">
                 </div>
                 <p style="font-size: 14px; color: #666; margin: 5px 0 0 0;">
                     O coordenador receberá um email de confirmação quando o atleta for inscrito.
@@ -321,8 +333,7 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label for="dataNascimento">Data de Nascimento *</label>
-                        <input type="text" id="dataNascimento" name="dataNascimento" placeholder="DD/MM/AAAA" required maxlength="10" inputmode="numeric">
-                        <div class="date-hint">Digite no formato DD/MM/AAAA (ex: 15/05/1990)</div>
+                        <input type="date" id="dataNascimento" name="dataNascimento" required>
                         <div id="idadePreview" style="font-size: 14px; color: #666; margin-top: 5px;"></div>
                     </div>
                     
@@ -335,6 +346,18 @@
                 <div class="form-group">
                     <label for="documento">Número do Documento (RG ou CNH) *</label>
                     <input type="text" id="documento" name="documento" placeholder="Digite o número do RG ou CNH" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="categoriaAtleta">Categoria *</label>
+                    <select id="categoriaAtleta" name="categoriaAtleta" required>
+                        <option value="">Selecione a categoria</option>
+                        <option value="30+">30+</option>
+                        <option value="38+">38+</option>
+                        <option value="48+">48+</option>
+                        <option value="58+">58+</option>
+                    </select>
+                    <div id="categoriaValidacao" style="font-size: 14px; margin-top: 5px;"></div>
                 </div>
                 
                 <div class="email-section">
@@ -376,19 +399,17 @@
                 <thead>
                     <tr>
                         <th>Atleta</th>
-                        <th>Email</th>
-                        <th>Equipe</th>
-                        <th>Ano Nasc.</th>
                         <th>Idade</th>
+                        <th>Documento</th>
                         <th>Camisa</th>
                         <th>Coordenador</th>
-                        <th>Data</th>
-                        <th>Status</th>
+                        <th>Equipe</th>
+                        <th>Categoria</th>
                     </tr>
                 </thead>
                 <tbody id="tableBody">
                     <tr>
-                        <td colspan="9" style="text-align: center;">Nenhum atleta cadastrado.</td>
+                        <td colspan="7" style="text-align: center;">Nenhum atleta cadastrado.</td>
                     </tr>
                 </tbody>
             </table>
@@ -396,8 +417,8 @@
     </div>
 
     <script>
-        // URLs dos Web Apps
-        const SCRIPT_URL_ATLETAS = 'https://script.google.com/macros/s/AKfycbwI8xUxuFqJCGDAG48vnxTRs45yq_uAmcC-LoDxOiy-_TmPsv-K6oX6J-1g1R1rA54/exec';
+        // URL do Web App para Atletas
+        const SCRIPT_URL_ATLETAS = 'https://script.google.com/macros/s/AKfycbxZQORos4NqheKXG1lUa-QaFRxBCORYcFySAL7h_d0nXwaz8oPijyQGFvD-JBCV_EXM/exec';
         const SCRIPT_URL_COORDENADORES = 'https://script.google.com/macros/s/AKfycbxLsk3ysjs0xTXLXZ2O0kzA6gmMQMQkFwrxU86J73tVS89hHswkfN49nfUxAXAuGoeT/exec';
 
         // Elementos DOM
@@ -409,6 +430,11 @@
         const numeroCamisaInput = document.getElementById('numeroCamisa');
         const emailCoordenadorInput = document.getElementById('emailCoordenador');
         const nomeEquipeInput = document.getElementById('nomeEquipe');
+        const equipeSelecionadaSelect = document.getElementById('equipeSelecionada');
+        const equipeSelectContainer = document.getElementById('equipeSelectContainer');
+        const equipeInfo = document.getElementById('equipeInfo');
+        const categoriaAtletaSelect = document.getElementById('categoriaAtleta');
+        const categoriaValidacao = document.getElementById('categoriaValidacao');
         const messageDiv = document.getElementById('message');
         const tableBody = document.getElementById('tableBody');
         const totalCountElement = document.getElementById('totalCount');
@@ -421,75 +447,23 @@
         const anoCompeticaoInput = document.getElementById('anoCompeticao');
         const atualizarAnoBtn = document.getElementById('atualizarAno');
         const coordenadorStatus = document.getElementById('coordenadorStatus');
-        const categoriaInfo = document.getElementById('categoriaInfo');
-        const categoriaTexto = document.getElementById('categoriaTexto');
         const idadePreview = document.getElementById('idadePreview');
 
-        // Ano de referência para a competição (carregado do localStorage ou padrão 2026)
         let ANO_COMPETICAO = parseInt(localStorage.getItem('anoCompeticaoMaster')) || 2026;
         anoCompeticaoInput.value = ANO_COMPETICAO;
 
-        // Cache de coordenadores
         let coordenadoresCache = [];
+        let equipesDoCoordenador = [];
         let coordenadorSelecionado = null;
+        let equipeSelecionada = null;
 
-        // --- MÁSCARA PARA DATA DE NASCIMENTO (DD/MM/AAAA) ---
-        dataNascimentoInput.addEventListener('input', function(e) {
-            let value = this.value.replace(/\D/g, ''); // Remove caracteres não numéricos
-            
-            if (value.length > 8) value = value.slice(0, 8);
-            
-            // Aplica máscara DD/MM/AAAA
-            if (value.length >= 5) {
-                value = value.slice(0, 2) + '/' + value.slice(2, 4) + '/' + value.slice(4);
-            } else if (value.length >= 3) {
-                value = value.slice(0, 2) + '/' + value.slice(2);
-            }
-            
-            this.value = value;
-            
-            // Atualiza preview da idade se tiver data completa
-            if (value.length === 10) {
-                // Converte DD/MM/AAAA para YYYY-MM-DD para processamento
-                const parts = value.split('/');
-                const dataISO = parts[2] + '-' + parts[1] + '-' + parts[0];
-                if (isValidDate(dataISO)) {
-                    atualizarIdadePreviewComData(dataISO);
-                }
-            } else {
-                idadePreview.textContent = '';
-            }
-        });
+        const CATEGORIAS = {
+            '30+': 30,
+            '38+': 38,
+            '48+': 48,
+            '58+': 58
+        };
 
-        // Função auxiliar para validar data
-        function isValidDate(dateString) {
-            const date = new Date(dateString);
-            return !isNaN(date.getTime());
-        }
-
-        // Função para validar data no formato DD/MM/AAAA
-        function isValidDateBR(dateString) {
-            if (!dateString || dateString.length !== 10) return false;
-            const parts = dateString.split('/');
-            if (parts.length !== 3) return false;
-            const day = parseInt(parts[0]);
-            const month = parseInt(parts[1]);
-            const year = parseInt(parts[2]);
-            if (isNaN(day) || isNaN(month) || isNaN(year)) return false;
-            if (month < 1 || month > 12) return false;
-            const daysInMonth = new Date(year, month, 0).getDate();
-            if (day < 1 || day > daysInMonth) return false;
-            return true;
-        }
-
-        // Função para converter DD/MM/AAAA para YYYY-MM-DD
-        function convertDateBRtoISO(dateBR) {
-            if (!dateBR || dateBR.length !== 10) return null;
-            const parts = dateBR.split('/');
-            return parts[2] + '-' + parts[1] + '-' + parts[0];
-        }
-
-        // Mostrar/ocultar configurações
         toggleConfigBtn.addEventListener('click', function() {
             if (configSection.style.display === 'block') {
                 configSection.style.display = 'none';
@@ -500,7 +474,6 @@
             }
         });
 
-        // Atualizar ano da competição
         atualizarAnoBtn.addEventListener('click', function() {
             const novoAno = parseInt(anoCompeticaoInput.value);
             if (novoAno && novoAno > 2000 && novoAno < 2100) {
@@ -508,29 +481,18 @@
                 localStorage.setItem('anoCompeticaoMaster', ANO_COMPETICAO);
                 showMessage(`✅ Ano da competição atualizado para ${ANO_COMPETICAO}.`, 'success');
                 loadData();
-                // Atualiza pré-visualização da idade se houver data preenchida
-                if (dataNascimentoInput.value.length === 10) {
-                    const dataISO = convertDateBRtoISO(dataNascimentoInput.value);
-                    if (dataISO && isValidDate(dataISO)) {
-                        atualizarIdadePreviewComData(dataISO);
-                    }
+                if (dataNascimentoInput.value) {
+                    atualizarIdadePreview();
                 }
             } else {
                 showMessage('❌ Por favor, insira um ano válido (ex: 2026).', 'error');
             }
         });
 
-        // Função para extrair idade mínima da categoria (ex: "30+" -> 30)
         function extrairIdadeMinimaCategoria(categoria) {
-            if (!categoria) return 0;
-            const match = categoria.match(/(\d+)\s*\+/);
-            if (match) {
-                return parseInt(match[1]);
-            }
-            return 0;
+            return CATEGORIAS[categoria] || 0;
         }
 
-        // Função para carregar coordenadores da planilha
         async function carregarCoordenadores() {
             try {
                 const response = await fetch(SCRIPT_URL_COORDENADORES + '?action=getData');
@@ -544,203 +506,247 @@
                 }
             } catch (error) {
                 console.error('Erro ao carregar coordenadores:', error);
-                showMessage('❌ Erro ao carregar lista de coordenadores. Verifique a conexão.', 'error');
+                showMessage('❌ Erro ao carregar lista de coordenadores.', 'error');
                 return [];
             }
         }
 
-        // Validar coordenador em tempo real (quando o usuário digitar o email)
+        // Função para buscar equipes de um coordenador
+        function buscarEquipesDoCoordenador(email) {
+            const equipes = [];
+            const seen = new Set();
+            
+            coordenadoresCache.forEach(c => {
+                if (c.email && c.email.toLowerCase() === email.toLowerCase()) {
+                    const equipe = c.nomeEquipe || 'Equipe não informada';
+                    if (!seen.has(equipe)) {
+                        seen.add(equipe);
+                        equipes.push({
+                            nomeEquipe: equipe,
+                            faixaEtaria: c.faixaEtaria || 'Não definida',
+                            nomeCompleto: c.nomeCompleto || 'Nome não informado'
+                        });
+                    }
+                }
+            });
+            
+            return equipes;
+        }
+
+        // Validar coordenador em tempo real
         emailCoordenadorInput.addEventListener('blur', async function() {
             const email = this.value.trim();
             if (!email) {
                 coordenadorStatus.innerHTML = '';
-                categoriaInfo.style.display = 'none';
+                equipeSelectContainer.style.display = 'none';
+                nomeEquipeInput.value = '';
+                equipesDoCoordenador = [];
+                equipeSelecionada = null;
                 coordenadorSelecionado = null;
                 return;
             }
             
             if (!isValidEmail(email)) {
                 coordenadorStatus.innerHTML = '<span style="color: #dc3545;">❌ E-mail inválido</span>';
-                categoriaInfo.style.display = 'none';
-                coordenadorSelecionado = null;
+                equipeSelectContainer.style.display = 'none';
+                nomeEquipeInput.value = '';
                 return;
             }
 
-            // Carregar coordenadores se o cache estiver vazio
             if (coordenadoresCache.length === 0) {
                 await carregarCoordenadores();
             }
 
-            // Buscar coordenador pelo email
-            const coordenador = coordenadoresCache.find(c => 
-                c.email && c.email.toLowerCase() === email.toLowerCase()
-            );
-
-            if (coordenador) {
-                coordenadorSelecionado = coordenador;
+            // Buscar todas as equipes do coordenador
+            equipesDoCoordenador = buscarEquipesDoCoordenador(email);
+            
+            if (equipesDoCoordenador.length > 0) {
+                coordenadorSelecionado = equipesDoCoordenador[0];
                 
-                // Preencher automaticamente o nome da equipe se estiver vazio
-                if (!nomeEquipeInput.value) {
-                    nomeEquipeInput.value = coordenador.nomeEquipe || '';
+                // Preencher o select com as equipes
+                const select = equipeSelecionadaSelect;
+                select.innerHTML = '<option value="">-- Selecione uma equipe --</option>';
+                
+                equipesDoCoordenador.forEach((eq, index) => {
+                    const option = document.createElement('option');
+                    option.value = index;
+                    option.textContent = `${eq.nomeEquipe} (${eq.faixaEtaria})`;
+                    select.appendChild(option);
+                });
+                
+                // Mostrar o select de equipes
+                equipeSelectContainer.style.display = 'block';
+                
+                // Selecionar a primeira equipe por padrão
+                if (equipesDoCoordenador.length === 1) {
+                    select.value = '0';
+                    select.dispatchEvent(new Event('change'));
                 }
                 
-                // Exibir categoria da equipe
-                const categoria = coordenador.faixaEtaria || 'Não definida';
-                const idadeMinima = extrairIdadeMinimaCategoria(categoria);
+                const nomes = equipesDoCoordenador.map(e => e.nomeEquipe).join(', ');
+                coordenadorStatus.innerHTML = `
+                    <span style="color: #28a745;">✅ Coordenador encontrado: ${equipesDoCoordenador[0].nomeCompleto}</span>
+                    <br><span style="font-size: 13px; color: #666;">📋 Equipes: ${nomes}</span>
+                `;
                 
-                categoriaTexto.textContent = categoria;
-                categoriaInfo.style.display = 'block';
-                
-                coordenadorStatus.innerHTML = `<span style="color: #28a745;">✅ Coordenador encontrado: ${coordenador.nomeCompleto || 'Nome não informado'}</span>`;
-                
-                // Verificar se a equipe informada corresponde à da planilha
-                const equipePlanilha = coordenador.nomeEquipe || '';
-                const equipeInformada = nomeEquipeInput.value.trim();
-                if (equipeInformada && equipePlanilha && equipeInformada !== equipePlanilha) {
-                    coordenadorStatus.innerHTML += `<br><span style="color: #ffc107;">⚠️ Atenção: A equipe informada (${equipeInformada}) não corresponde à equipe do coordenador (${equipePlanilha})</span>`;
+                if (dataNascimentoInput.value) {
+                    atualizarIdadePreview();
                 }
-                
-                // Atualizar pré-visualização da idade
-                if (dataNascimentoInput.value.length === 10) {
-                    const dataISO = convertDateBRtoISO(dataNascimentoInput.value);
-                    if (dataISO && isValidDate(dataISO)) {
-                        atualizarIdadePreviewComData(dataISO);
-                    }
-                }
+                validarCategoria();
             } else {
                 coordenadorSelecionado = null;
-                categoriaInfo.style.display = 'none';
+                equipeSelectContainer.style.display = 'none';
+                nomeEquipeInput.value = '';
                 coordenadorStatus.innerHTML = `<span style="color: #dc3545;">❌ Coordenador não encontrado. Verifique o e-mail.</span>`;
             }
         });
 
-        // Função para atualizar preview da idade com data em ISO
-        function atualizarIdadePreviewComData(dataISO) {
-            if (!dataISO || !isValidDate(dataISO)) {
+        // Evento de seleção de equipe
+        equipeSelecionadaSelect.addEventListener('change', function() {
+            const index = parseInt(this.value);
+            if (isNaN(index) || index < 0 || index >= equipesDoCoordenador.length) {
+                nomeEquipeInput.value = '';
+                equipeSelecionada = null;
+                equipeInfo.textContent = '';
+                return;
+            }
+            
+            equipeSelecionada = equipesDoCoordenador[index];
+            nomeEquipeInput.value = equipeSelecionada.nomeEquipe;
+            
+            equipeInfo.innerHTML = `
+                <strong>Faixa Etária da Equipe:</strong> ${equipeSelecionada.faixaEtaria}
+            `;
+            
+            // Validar categoria novamente com a nova equipe
+            if (dataNascimentoInput.value) {
+                validarCategoria();
+            }
+        });
+
+        function atualizarIdadePreview() {
+            const dataNascimento = dataNascimentoInput.value;
+            if (!dataNascimento) {
                 idadePreview.textContent = '';
                 return;
             }
             
-            const idade = calcularIdadeMaster(dataISO);
-            const anoNasc = obterAnoNascimento(dataISO);
+            const idade = calcularIdadeMaster(dataNascimento);
+            const anoNasc = obterAnoNascimento(dataNascimento);
             
             let mensagem = `📅 Idade: ${idade} anos (nascido em ${anoNasc})`;
-            
-            // Verificar se o coordenador está selecionado e tem categoria
-            if (coordenadorSelecionado) {
-                const categoria = coordenadorSelecionado.faixaEtaria || '';
-                const idadeMinima = extrairIdadeMinimaCategoria(categoria);
-                
-                if (idadeMinima > 0) {
-                    if (idade >= idadeMinima) {
-                        mensagem += ` ✅ OK (categoria ${categoria})`;
-                    } else {
-                        mensagem += ` ❌ IDADE INSUFICIENTE! Mínimo: ${idadeMinima} anos (categoria ${categoria})`;
-                    }
-                }
-            }
-            
             idadePreview.textContent = mensagem;
-            idadePreview.style.color = mensagem.includes('❌') ? '#dc3545' : '#28a745';
+            idadePreview.style.color = '#28a745';
+            
+            validarCategoria();
         }
 
-        // Função para calcular idade considerando apenas o ano de nascimento
+        function validarCategoria() {
+            const categoria = categoriaAtletaSelect.value;
+            const dataNascimento = dataNascimentoInput.value;
+            
+            if (!categoria || !dataNascimento) {
+                categoriaValidacao.textContent = '';
+                return;
+            }
+            
+            const idade = calcularIdadeMaster(dataNascimento);
+            const idadeMinima = extrairIdadeMinimaCategoria(categoria);
+            
+            if (idade >= idadeMinima) {
+                categoriaValidacao.innerHTML = `<span style="color: #28a745;">✅ Idade compatível com ${categoria}</span>`;
+            } else {
+                categoriaValidacao.innerHTML = `<span style="color: #dc3545;">❌ ${categoria} exige ${idadeMinima}+ anos. Atleta tem ${idade} anos.</span>`;
+            }
+        }
+
+        categoriaAtletaSelect.addEventListener('change', validarCategoria);
+        dataNascimentoInput.addEventListener('change', function() {
+            atualizarIdadePreview();
+            validarCategoria();
+        });
+        dataNascimentoInput.addEventListener('input', function() {
+            atualizarIdadePreview();
+            validarCategoria();
+        });
+
         function calcularIdadeMaster(dataNascimento) {
             const nascimento = new Date(dataNascimento);
             const anoNascimento = nascimento.getFullYear();
             return ANO_COMPETICAO - anoNascimento;
         }
 
-        // Função para obter apenas o ano de nascimento
         function obterAnoNascimento(dataNascimento) {
             const nascimento = new Date(dataNascimento);
             return nascimento.getFullYear();
         }
 
-        // Envio do formulário
         registrationForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             
-            // Obter valores do formulário
             const nomeCompleto = nomeCompletoInput.value.trim();
             const email = emailInput.value.trim();
-            const dataNascimentoBR = dataNascimentoInput.value.trim();
+            const dataNascimento = dataNascimentoInput.value;
             const documento = documentoInput.value.trim();
             const numeroCamisa = numeroCamisaInput.value;
             const emailCoordenador = emailCoordenadorInput.value.trim();
             const nomeEquipe = nomeEquipeInput.value.trim();
+            const categoria = categoriaAtletaSelect.value;
             
-            // Validar formato da data (DD/MM/AAAA)
-            if (!isValidDateBR(dataNascimentoBR)) {
-                showMessage('❌ Data de nascimento inválida. Use o formato DD/MM/AAAA (ex: 15/05/1990).', 'error');
+            // Validações
+            if (!nomeCompleto || !dataNascimento || !documento || !numeroCamisa || !emailCoordenador || !nomeEquipe || !categoria) {
+                showMessage('❌ Preencha todos os campos obrigatórios.', 'error');
                 return;
             }
             
-            // Converter para ISO (YYYY-MM-DD)
-            const dataNascimento = convertDateBRtoISO(dataNascimentoBR);
-            
-            // Validar campos obrigatórios
-            if (!nomeCompleto || !dataNascimento || !documento || !numeroCamisa || !emailCoordenador || !nomeEquipe) {
-                showMessage('❌ Por favor, preencha todos os campos obrigatórios.', 'error');
-                return;
-            }
-            
-            // Validar email do coordenador
             if (!isValidEmail(emailCoordenador)) {
-                showMessage('❌ Por favor, insira um e-mail válido para o coordenador.', 'error');
+                showMessage('❌ E-mail do coordenador inválido.', 'error');
                 return;
             }
             
-            // Validar email do atleta (se preenchido)
             if (email && !isValidEmail(email)) {
-                showMessage('❌ Por favor, insira um e-mail válido para o atleta.', 'error');
+                showMessage('❌ E-mail do atleta inválido.', 'error');
                 return;
             }
             
-            // --- VALIDAÇÕES COM A PLANILHA DE COORDENADORES ---
-            
-            // Carregar coordenadores se o cache estiver vazio
+            // Verificar se o coordenador existe
             if (coordenadoresCache.length === 0) {
                 await carregarCoordenadores();
             }
 
-            // Buscar coordenador pelo email
-            const coordenador = coordenadoresCache.find(c => 
+            const coordenadorExiste = coordenadoresCache.some(c => 
                 c.email && c.email.toLowerCase() === emailCoordenador.toLowerCase()
             );
 
-            if (!coordenador) {
-                showMessage('❌ Coordenador não encontrado. Verifique o e-mail informado.', 'error');
+            if (!coordenadorExiste) {
+                showMessage('❌ Coordenador não encontrado. Verifique o e-mail.', 'error');
                 return;
             }
 
-            // Verificar se a equipe informada corresponde à da planilha
-            const equipePlanilha = coordenador.nomeEquipe || '';
-            if (equipePlanilha && nomeEquipe !== equipePlanilha) {
-                showMessage(`❌ A equipe informada (${nomeEquipe}) não corresponde à equipe do coordenador (${equipePlanilha}).`, 'error');
+            // Verificar se a equipe selecionada é válida
+            if (!equipeSelecionada) {
+                showMessage('❌ Selecione uma equipe válida para o coordenador.', 'error');
                 return;
             }
 
-            // Calcular idade
+            // Verificar se a equipe selecionada corresponde à informada
+            if (equipeSelecionada.nomeEquipe !== nomeEquipe) {
+                showMessage(`❌ A equipe selecionada (${equipeSelecionada.nomeEquipe}) não corresponde à informada.`, 'error');
+                return;
+            }
+
             const idade = calcularIdadeMaster(dataNascimento);
             const anoNascimento = obterAnoNascimento(dataNascimento);
-
-            // --- VALIDAÇÃO DA CATEGORIA (30+, 40+, etc.) ---
-            const categoria = coordenador.faixaEtaria || '';
             const idadeMinima = extrairIdadeMinimaCategoria(categoria);
             
-            if (idadeMinima > 0 && idade < idadeMinima) {
-                showMessage(`❌ O atleta tem ${idade} anos. A categoria ${categoria} exige idade mínima de ${idadeMinima} anos. Cadastro NÃO permitido.`, 'error');
+            if (idade < idadeMinima) {
+                showMessage(`❌ ${categoria} exige ${idadeMinima}+ anos. Atleta tem ${idade} anos.`, 'error');
                 return;
             }
-
-            // Se chegou aqui, todas as validações passaram
             
-            // Desabilitar botão e mostrar loading
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<span class="loading-spinner"></span> Cadastrando...';
             
-            // Criar dados para envio
             const data = {
                 nomeCompleto,
                 email: email || 'Não informado',
@@ -758,21 +764,10 @@
             };
             
             try {
-                // Enviar para Google Sheets (planilha de atletas)
                 const formData = new FormData();
-                formData.append('nomeCompleto', data.nomeCompleto);
-                formData.append('email', data.email);
-                formData.append('dataNascimento', data.dataNascimento);
-                formData.append('anoNascimento', data.anoNascimento);
-                formData.append('idade', data.idade);
-                formData.append('documento', data.documento);
-                formData.append('numeroCamisa', data.numeroCamisa);
-                formData.append('emailCoordenador', data.emailCoordenador);
-                formData.append('nomeEquipe', data.nomeEquipe);
-                formData.append('categoria', data.categoria);
-                formData.append('timestamp', data.timestamp);
-                formData.append('sendEmail', data.sendEmail);
-                formData.append('action', 'addData');
+                for (const key in data) {
+                    formData.append(key, data[key]);
+                }
                 
                 const response = await fetch(SCRIPT_URL_ATLETAS, { 
                     method: 'POST', 
@@ -782,17 +777,17 @@
                 const result = await response.json();
                 
                 if (result.result === 'success') {
-                    showMessage(`✅ Atleta cadastrado com sucesso! Idade: ${idade} anos (categoria ${categoria}). Email enviado para o coordenador.`, 'success');
+                    showMessage(`✅ Atleta cadastrado! Idade: ${idade} anos (${categoria}).`, 'success');
                     
-                    // Limpar formulário (manter coordenador e equipe)
                     nomeCompletoInput.value = '';
                     emailInput.value = '';
                     dataNascimentoInput.value = '';
                     documentoInput.value = '';
                     numeroCamisaInput.value = '';
+                    categoriaAtletaSelect.value = '';
                     idadePreview.textContent = '';
+                    categoriaValidacao.textContent = '';
                     
-                    // Atualizar tabela e estatísticas
                     await loadData();
                 } else {
                     throw new Error(result.message || 'Erro ao cadastrar');
@@ -800,14 +795,13 @@
                 
             } catch (error) {
                 console.error('Erro:', error);
-                showMessage(`❌ Erro ao cadastrar: ${error.message}`, 'error');
+                showMessage(`❌ Erro: ${error.message}`, 'error');
             } finally {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = '📝 Cadastrar Atleta';
             }
         });
 
-        // Carregar dados do Google Sheets (planilha de atletas)
         async function loadData() {
             try {
                 const url = SCRIPT_URL_ATLETAS + '?action=getData';
@@ -823,16 +817,15 @@
                 }
             } catch (error) {
                 console.error('Erro ao carregar dados:', error);
-                tableBody.innerHTML = `<tr><td colspan="9" style="text-align: center;">❌ Erro ao carregar dados: ${error.message}</td></tr>`;
+                tableBody.innerHTML = `<tr><td colspan="7" style="text-align: center;">❌ Erro ao carregar dados: ${error.message}</td></tr>`;
             }
         }
 
-        // Renderizar tabela
         function renderTable(atletas) {
             tableBody.innerHTML = '';
             
             if (atletas.length === 0) {
-                tableBody.innerHTML = '<tr><td colspan="9" style="text-align: center;">Nenhum atleta cadastrado.</td></tr>';
+                tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center;">Nenhum atleta cadastrado.</td></tr>';
                 return;
             }
             
@@ -840,26 +833,22 @@
             
             atletas.forEach(atleta => {
                 const row = document.createElement('tr');
-                const date = atleta.timestamp ? new Date(atleta.timestamp).toLocaleString('pt-BR') : 'Data não disponível';
                 const idade = atleta.idade || 'N/A';
-                const anoNasc = atleta.anoNascimento || (atleta.dataNascimento ? new Date(atleta.dataNascimento).getFullYear() : 'N/A');
+                const categoria = atleta.categoria || 'N/A';
                 
                 row.innerHTML = `
                     <td>${atleta.nomeCompleto || 'Não informado'}</td>
-                    <td>${atleta.email || 'Não informado'}</td>
-                    <td>${atleta.nomeEquipe || 'Não informado'}</td>
-                    <td>${anoNasc}</td>
                     <td>${idade} anos</td>
+                    <td>${atleta.documento || 'Não informado'}</td>
                     <td>#${atleta.numeroCamisa || 'N/A'}</td>
                     <td>${atleta.emailCoordenador || 'Não informado'}</td>
-                    <td>${date}</td>
-                    <td>✅ Sincronizado</td>
+                    <td>${atleta.nomeEquipe || 'Não informado'}</td>
+                    <td><strong>${categoria}</strong></td>
                 `;
                 tableBody.appendChild(row);
             });
         }
 
-        // Atualizar estatísticas
         function updateStats(atletas) {
             const total = atletas.length;
             const equipes = new Set(atletas.map(item => item.nomeEquipe)).size;
@@ -870,13 +859,11 @@
             equipesCountElement.textContent = equipes;
         }
 
-        // Função para validar e-mail
         function isValidEmail(email) {
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             return emailRegex.test(email);
         }
 
-        // Função para mostrar mensagens
         function showMessage(message, type) {
             messageDiv.textContent = message;
             messageDiv.className = `message ${type}`;
@@ -887,14 +874,15 @@
             }, 6000);
         }
 
-        // Carregar coordenadores e dados ao iniciar
+        const hoje = new Date().toISOString().split('T')[0];
+        dataNascimentoInput.max = hoje;
+
         async function init() {
             await carregarCoordenadores();
             await loadData();
         }
         init();
 
-        // Recarregar dados a cada 30 segundos
         setInterval(() => {
             loadData();
             carregarCoordenadores();
